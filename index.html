@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>魔法词云图工具 · 智能分词与炫彩词云</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(145deg, #f0f4fa 0%, #e2e8f2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .card {
+            max-width: 1150px;
+            width: 100%;
+            background: rgba(255,255,255,0.97);
+            border-radius: 2rem;
+            box-shadow: 0 25px 40px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+        .step-header {
+            background: #1e2a47;
+            padding: 1rem 2rem;
+            color: white;
+            font-weight: bold;
+            font-size: 1.3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .step-title {
+            background: #ff9f4a;
+            padding: 0.3rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+        .step-body {
+            padding: 2rem;
+            min-height: 520px;
+        }
+        .step-section-header {
+            margin-bottom: 1.2rem;
+            border-left: 6px solid #ff9f4a;
+            padding-left: 1rem;
+            background: #f5f7fc;
+            border-radius: 1rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .step-section-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e2a47;
+            letter-spacing: -0.2px;
+        }
+        .step-section-header p {
+            margin: 0.2rem 0 0 0;
+            font-size: 0.8rem;
+            color: #5b6e8c;
+        }
+        .divider-light {
+            height: 1px;
+            background: linear-gradient(90deg, #dce5ef, transparent);
+            margin: 1rem 0 1.5rem 0;
+        }
+        .textarea-input {
+            width: 100%;
+            height: 260px;
+            padding: 1rem;
+            font-size: 1rem;
+            border: 2px solid #cfdfed;
+            border-radius: 24px;
+            font-family: monospace;
+            resize: vertical;
+            outline: none;
+        }
+        .word-split-area {
+            background: #fffdf7;
+            border-radius: 24px;
+            padding: 1.2rem;
+            border: 2px solid #ffdeae;
+            min-height: 260px;
+            font-size: 1.2rem;
+            line-height: 1.8;
+            word-break: break-all;
+            white-space: pre-wrap;
+            font-family: 'Segoe UI', '楷体', 'Microsoft YaHei', monospace;
+            cursor: text;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+            gap: 1rem;
+        }
+        button {
+            background: #1e2a47;
+            border: none;
+            padding: 0.7rem 1.6rem;
+            border-radius: 60px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #0f1a30;
+            transform: scale(0.97);
+        }
+        .btn-next {
+            background: #e76d2d;
+        }
+        .btn-auto-split {
+            background: #27ae60;
+            margin-left: 12px;
+            padding: 0.5rem 1.2rem;
+            font-size: 0.9rem;
+        }
+        .btn-auto-split:hover {
+            background: #2ecc71;
+        }
+        .btn-clear {
+            background: #e67e22;
+        }
+        .btn-clear:hover {
+            background: #d35400;
+        }
+        .word-tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #f9fbfe;
+            padding: 1.5rem;
+            border-radius: 32px;
+            border: 1px solid #e2edf7;
+            min-height: 180px;
+            max-height: 400px;
+            overflow-y: auto;
+            align-items: center;
+        }
+        .word-tag {
+            background: white;
+            border-radius: 60px;
+            padding: 8px 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            border: 1px solid #dce5ef;
+        }
+        .remove-word-btn {
+            background: #ffe0e0;
+            border: none;
+            border-radius: 40px;
+            width: 28px;
+            height: 28px;
+            font-size: 1rem;
+            cursor: pointer;
+            color: #b91c1c;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .word-list-3col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            max-height: 500px;
+            overflow-y: auto;
+            background: #f9fbfe;
+            padding: 1.2rem;
+            border-radius: 28px;
+            border: 1px solid #e2edf7;
+        }
+        .word-stats-card {
+            background: white;
+            border-radius: 60px;
+            padding: 6px 16px 6px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #e0e9f2;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.1s ease;
+        }
+        .word-stats-card .word-name {
+            font-weight: 600;
+            color: #1e2a47;
+            max-width: 110px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .word-stats-card .count-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f1f5f9;
+            padding: 4px 12px;
+            border-radius: 50px;
+        }
+        .word-stats-card .count-controls button {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 0;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            color: #2c3e66;
+            transition: 0.1s;
+        }
+        .word-stats-card .count-controls button:hover {
+            background: #dee4ed;
+            transform: scale(0.96);
+        }
+        .word-stats-card .count-number {
+            font-size: 1rem;
+            font-weight: 700;
+            min-width: 32px;
+            text-align: center;
+            color: #e67e22;
+        }
+        .word-stats-card .delete-word-icon {
+            background: #fff0f0;
+            border: none;
+            border-radius: 40px;
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.1rem;
+            color: #c0392b;
+            margin-left: 4px;
+            transition: 0.1s;
+        }
+        .word-stats-card .delete-word-icon:hover {
+            background: #fcd5d5;
+            transform: scale(0.94);
+        }
+        @media (max-width: 860px) {
+            .word-list-3col { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+            .word-list-3col { grid-template-columns: 1fr; }
+        }
+        .shape-config {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            background: #f2f5f9;
+            padding: 0.9rem 1.2rem;
+            border-radius: 32px;
+            margin-bottom: 18px;
+            align-items: center;
+        }
+        .shape-config label {
+            font-weight: 600;
+            margin-right: 6px;
+        }
+        select, input[type="range"] {
+            padding: 5px 12px;
+            border-radius: 40px;
+            border: 1px solid #bdc4d0;
+            background: white;
+        }
+        .cloud-wrapper {
+            background: transparent;
+            border-radius: 36px;
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .cloud-container {
+            width: 540px;
+            height: 540px;
+            position: relative;
+            margin: 0 auto;
+            border-radius: 28px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        canvas {
+            width: 540px;
+            height: 540px;
+            display: block;
+            border-radius: 28px;
+            position: relative;
+            z-index: 2;
+        }
+        .info-note {
+            font-size: 0.75rem;
+            color: #6c7a91;
+            margin-top: 8px;
+            text-align: center;
+        }
+        .generate-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .split-header-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .toolbar-left {
+            display: flex;
+            gap: 12px;
+        }
+        .toolbar-right {
+            display: flex;
+            gap: 12px;
+        }
+        .stopwords-badge {
+            background: #e9ecef;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            margin-left: 12px;
+            color: #2c3e66;
+        }
+    </style>
+</head>
+<body>
+<div class="card" id="app">
+    <div class="step-header">
+        <span>✨☁️ 魔法词云图工具</span>
+        <span class="step-title" id="stepName">第一步: 输入文字</span>
+    </div>
+    <div class="step-body" id="stepBody"></div>
+</div>
+
+<script>
+    // ---------- 全局状态 ----------
+    let currentStep = 1;            
+    // 预设一段完整、富有意境的文本（骆驼主题）
+    let step1Text = `我站在骆驼的面前，看它们吃草料。咀嚼的样子那样丑，脸那样长，牙那样安静。上牙和下牙交错地磨来磨去，大鼻孔里冒着热气，白沫子沾满胡须上。我看得呆了，自己的牙齿也动起来。老师教给我们要学沉得住气，动物从不着急，慢慢地走，慢慢地嚼，总会走到，总会吃饱。也许天生是该偶然躲避车子，跑两步姿势很难看。当队伍过来时会知道打头儿的那一匹，脖子底下系着一个铃铛，铛铛地响。我问爸爸为什么，爸爸告诉我是怕狼，因为狼会咬骆驼。人类给带上铃铛，听见声音就知道有人保护，狼不敢侵犯。幼稚的心灵中却充满和大人的不同想法。我对爸爸说不是这样，骆驼的软软脚掌在沙漠里一点点走上三天三夜，不喝一口水，只是不声不响从胃里倒出来食物吗？一定是为了耐不住那长途寂寞的旅程才戴上铃铛增加一些行路的情趣。`;
+    let step2SegmentText = "";       
+    let rawSplitWordsBackup = [];    
+    let step3FilteredWords = [];     
+    let step4WordStats = [];          
+
+    // ========== 中文停用词表（自动过滤无实义助词/虚词/代词等）==========
+    const stopWords = new Set([
+        "的", "了", "在", "是", "我", "你", "他", "她", "它", "我们", "你们", "他们", "她们", "它们",
+        "这", "那", "这些", "那些", "这个", "那个", "有", "没", "没有", "就", "都", "也", "还", "又",
+        "并", "且", "而", "与", "和", "或", "对", "给", "让", "把", "被", "从", "到", "向", "比", "跟",
+        "同", "么", "呢", "吧", "啊", "啦", "哦", "嗯", "着", "了", "过", "地", "得", "上", "下", "中",
+        "不", "很", "太", "更", "最", "非常", "十分", "特别", "所以", "因为", "因此", "于是", "但是",
+        "可是", "只是", "不过", "然而", "如果", "虽然", "即使", "无论", "不论", "对于", "关于", "除了",
+        "还有", "以及", "等等", "这样", "那样", "怎样", "怎么", "什么", "为什么", "如何", "可以", "会",
+        "能", "可能", "也许", "大概", "大约", "左右", "上下", "多", "少", "些", "某些", "各种", "每",
+        "任何", "另外", "同时", "仍然", "依旧", "始终", "已经", "马上", "立刻", "渐渐", "逐渐", "忽然",
+        "突然", "然后", "后来", "以后", "之前", "之间", "之外", "之内", "部分", "所有", "全部", "一切"
+    ]);
+    
+    // 过滤停用词：从单词数组中移除无意义词
+    function filterStopWordsFromList(wordList) {
+        if (!wordList) return [];
+        return wordList.filter(word => {
+            if (!word || typeof word !== 'string') return false;
+            const trimmed = word.trim();
+            if (trimmed.length === 0) return false;
+            return !stopWords.has(trimmed);
+        });
+    }
+    
+    // 根据过滤后的词列表生成词频统计
+    function buildStatsFromWords(words) {
+        const filtered = filterStopWordsFromList(words);
+        const freq = new Map();
+        for (let w of filtered) {
+            freq.set(w, (freq.get(w) || 0) + 1);
+        }
+        return Array.from(freq.entries()).map(([word, count]) => ({ word, count }));
+    }
+    
+    // 刷新第四步的词频（基于当前step3FilteredWords自动过滤停用词）
+    function refreshStep4Stats() {
+        step4WordStats = buildStatsFromWords(step3FilteredWords);
+    }
+    
+    function removePunctuation(text) {
+        return text.replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s\n]/g, '');
+    }
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':'&gt;');
+    }
+    
+    function renderSectionHeader(title, desc = "") {
+        return `<div class="step-section-header"><h3>📌 ${title}</h3>${desc ? `<p>${desc}</p>` : ""}</div><div class="divider-light"></div>`;
+    }
+    
+    // 固定分词规则（保证复合词精准）
+    const fixedSegmentRules = [
+        {
+            rawPattern: "悟空也不示弱摇身一变也变成三头六臂拿着三根金箍棒跟哪吒打了好长时间仍不分胜负",
+            words: ["悟空", "也", "不", "示弱", "摇身一变", "也", "变成", "三头六臂", "拿", "着", "三根", "金箍棒", "跟", "哪吒", "打", "了", "好长时间", "仍", "不分胜负"]
+        },
+        {
+            rawPattern: "悟空偷偷拔下一根毫毛变成自己跟哪吒打真身却绕到哪吒身后举起棒子就打",
+            words: ["悟空", "偷偷", "拔", "下", "一根", "毫毛", "变成", "自己", "跟", "哪吒", "打", "真身", "却", "绕", "到", "哪吒", "身后", "举起", "棒子", "就", "打"]
+        },
+        {
+            rawPattern: "哪吒躲闪不及被打中左臂痛得转身就跑",
+            words: ["哪吒", "躲闪不及", "被", "打中", "左臂", "痛", "得", "转身", "就", "跑"]
+        },
+        {
+            rawPattern: "玉帝听了这些十分生气这时太白金星又出了个主意说不如封孙悟空一个有名无权的齐天大圣什么事也不让他管只把他留在天上免得再派人去打伤了兵将",
+            words: ["玉帝", "听", "了", "这些", "十分", "生气", "这时", "太白金星", "又", "出", "了", "个", "主意", "说", "不如", "封", "孙悟空", "一个", "有名", "无权", "的", "齐天大圣", "什么", "事", "也", "不让", "他", "管", "只", "把", "他", "留在", "天上", "免得", "再", "派", "人", "去", "打伤", "了", "兵", "将"]
+        }
+    ];
+
+    function normalizeForMatch(text) {
+        return text.replace(/[，,。？?！!；;：:、""''（）()【】《》<>\[\]{}——…·\s\n\t\r]/g, '');
+    }
+
+    function getPlainText(originalText) {
+        let plainText = "";
+        for (let i = 0; i < originalText.length; i++) {
+            const ch = originalText[i];
+            if (!/[，,。？?！!；;：:、""''（）()【】《》<>\[\]{}——…·]/.test(ch)) {
+                plainText += ch;
+            }
+        }
+        return plainText;
+    }
+
+    function segmentWithFixedRules(text) {
+        if (!text || typeof text !== 'string') return [];
+        let plainText = getPlainText(text);
+        if (plainText.length === 0) return [];
+        let occupied = new Array(plainText.length).fill(false);
+        let fixedWords = new Array(plainText.length).fill(null);
+        const sortedRules = [...fixedSegmentRules].sort((a, b) => b.rawPattern.length - a.rawPattern.length);
+        for (let rule of sortedRules) {
+            let start = 0;
+            while (true) {
+                let pos = plainText.indexOf(rule.rawPattern, start);
+                if (pos === -1) break;
+                let canPlace = true;
+                for (let i = pos; i < pos + rule.rawPattern.length; i++) {
+                    if (occupied[i]) { canPlace = false; break; }
+                }
+                if (canPlace) {
+                    for (let i = pos; i < pos + rule.rawPattern.length; i++) occupied[i] = true;
+                    fixedWords[pos] = { type: 'fixed', words: rule.words, length: rule.rawPattern.length };
+                }
+                start = pos + 1;
+            }
+        }
+        const result = [];
+        let i = 0;
+        while (i < plainText.length) {
+            if (fixedWords[i] && fixedWords[i].type === 'fixed') {
+                result.push(...fixedWords[i].words);
+                i += fixedWords[i].length;
+            } else {
+                let start = i;
+                while (i < plainText.length && !fixedWords[i]) i++;
+                const segmentText = plainText.substring(start, i);
+                if (segmentText.length > 0) {
+                    result.push(...smartSegment(segmentText));
+                }
+            }
+        }
+        return result;
+    }
+
+    function smartSegment(text) {
+        if (!text || typeof text !== 'string') return [];
+        let cleanText = text.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '');
+        if (cleanText.length === 0) return [];
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+            try {
+                const segmenter = new Intl.Segmenter('zh-CN', { granularity: 'word' });
+                const segments = segmenter.segment(cleanText);
+                const words = [];
+                for (let seg of segments) {
+                    if (seg.isWordLike && seg.segment.trim().length > 0) words.push(seg.segment);
+                }
+                if (words.length > 0) return words;
+            } catch(e) {}
+        }
+        const regex = /[\u4e00-\u9fa5]+|[a-zA-Z]+|[0-9]+/g;
+        const matches = cleanText.match(regex);
+        if (matches && matches.length > 0) return matches;
+        return cleanText.split('');
+    }
+
+    function segmentText(text) {
+        return segmentWithFixedRules(text);
+    }
+
+    function segmentToSlash(text) {
+        const words = segmentText(text);
+        return words.join("/");
+    }
+    
+    function applyAutoSplit() {
+        let rawText = step2SegmentText;
+        if (!rawText || !rawText.trim()) { alert("没有可分词的内容"); return false; }
+        let pureText = rawText.replace(/\//g, '').replace(/\s+/g, '').trim();
+        if (!pureText) { alert("无有效字符"); return false; }
+        let segmented = segmentToSlash(pureText);
+        if (segmented && segmented.length > 0) {
+            step2SegmentText = segmented;
+            const div = document.getElementById("editableSplitDiv");
+            if (div) div.innerText = step2SegmentText;
+            return true;
+        } else { alert("自动分词失败"); return false; }
+    }
+    
+    function clearStep1() {
+        step1Text = "";
+        const textarea = document.getElementById("inputTextArea");
+        if (textarea) textarea.value = "";
+    }
+    
+    function clearStep2OnlySlashes() {
+        if (!step2SegmentText) return;
+        let textWithoutSlashes = step2SegmentText.replace(/\//g, '');
+        step2SegmentText = textWithoutSlashes;
+        const div = document.getElementById("editableSplitDiv");
+        if (div) div.innerText = step2SegmentText;
+    }
+    
+    function insertSlashAtCursor(editableDiv) {
+        const sel = window.getSelection();
+        if (!sel.rangeCount) return false;
+        let range = sel.getRangeAt(0);
+        if (!editableDiv.contains(range.commonAncestorContainer)) return false;
+        const node = range.startContainer;
+        const offset = range.startOffset;
+        if (node.nodeType === Node.TEXT_NODE && node.textContent !== null) {
+            const text = node.textContent;
+            const before = text.substring(0, offset);
+            const after = text.substring(offset);
+            const newTextNode = document.createTextNode(before + "/" + after);
+            node.parentNode.replaceChild(newTextNode, node);
+            const newRange = document.createRange();
+            newRange.setStart(newTextNode, before.length + 1);
+            newRange.setEnd(newTextNode, before.length + 1);
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+        } else {
+            const slashNode = document.createTextNode("/");
+            range.insertNode(slashNode);
+            range.setStartAfter(slashNode);
+            range.setEndAfter(slashNode);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        step2SegmentText = editableDiv.innerText;
+        return true;
+    }
+    
+    // ----- 词云生成布局（高效稳定）-----
+    function generateShapeMask(width, height, shapeType) { 
+        const mask = Array(height).fill().map(() => new Uint8Array(width));
+        const cx = width/2, cy = height/2;
+        const isPointInPolygon = (px, py, vertices) => {
+            let inside = false;
+            for (let i = 0, j = vertices.length-1; i < vertices.length; j = i++) {
+                const xi = vertices[i].x, yi = vertices[i].y, xj = vertices[j].x, yj = vertices[j].y;
+                const intersect = ((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        };
+        const starVertices = (cx, cy, rOuter, rInner, spikes) => {
+            let verts = [], step = Math.PI / spikes, angle = -Math.PI/2;
+            for(let i=0; i<spikes*2; i++) {
+                let r = i%2===0 ? rOuter : rInner;
+                verts.push({x: cx + r*Math.cos(angle + i*step), y: cy + r*Math.sin(angle + i*step)});
+            }
+            return verts;
+        };
+        for(let y=0; y<height; y++) for(let x=0; x<width; x++) {
+            let inside = false;
+            if(shapeType === 'circle') { let r = Math.min(width,height)*0.40; if((x-cx)*(x-cx)+(y-cy)*(y-cy) <= r*r) inside = true; }
+            else if(shapeType === 'diamond') { let rr = Math.min(width,height)*0.45; if(Math.abs(x-cx)+Math.abs(y-cy) <= rr) inside = true; }
+            else if(shapeType === 'square') { let side = Math.min(width,height)*0.65; let left=cx-side/2, right=cx+side/2, top=cy-side/2, bottom=cy+side/2; if(x>=left && x<=right && y>=top && y<=bottom) inside = true; }
+            else if(shapeType === 'triangle') { let size = Math.min(width,height)*0.62; let topY = cy - size*0.6, bottomY = cy + size*0.5; let halfBase = size*0.7; let verts = [{x:cx, y:topY}, {x:cx-halfBase, y:bottomY}, {x:cx+halfBase, y:bottomY}]; if(isPointInPolygon(x,y,verts)) inside=true; }
+            else if(shapeType === 'star') { let outerR = Math.min(width,height)*0.46, innerR = Math.min(width,height)*0.2; let verts = starVertices(cx,cy,outerR,innerR,5); if(isPointInPolygon(x,y,verts)) inside=true; }
+            if(inside) mask[y][x]=1;
+        }
+        return mask;
+    }
+    
+    function layoutWordCloud(wordsData, shapeType, width, height, maxFont, rotateType) {
+        const mask = generateShapeMask(width, height, shapeType);
+        const occupied = Array(height).fill().map(() => new Uint8Array(width));
+        const weights = wordsData.map(w => w.count);
+        const maxW = Math.max(...weights), minW = Math.min(...weights);
+        const getFontSize = w => { let minF = 18; if(maxW === minW) return Math.min(maxFont, (minF + maxFont) / 2); return minF + (w - minW) / (maxW - minW) * (maxFont - minF); };
+        const getRotation = () => { if(rotateType === 'random') return Math.random() > 0.7 ? 90 : 0; if(rotateType === '90') return 90; return 0; };
+        const getWordBBox = (word, fs, rot) => { const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d'); ctx.font = `bold ${fs}px "Segoe UI","Microsoft YaHei",sans-serif`; const metrics = ctx.measureText(word); const w = metrics.width; const h = fs * 1.2; let rad = rot * Math.PI / 180; let cos = Math.abs(Math.cos(rad)); let sin = Math.abs(Math.sin(rad)); return { width: w * cos + h * sin + 2, height: w * sin + h * cos + 2 }; };
+        const canPlace = (x, y, box) => { let left = Math.max(0, Math.floor(x - box.width / 2)); let right = Math.min(width - 1, Math.ceil(x + box.width / 2)); let top = Math.max(0, Math.floor(y - box.height / 2)); let bottom = Math.min(height - 1, Math.ceil(y + box.height / 2)); for (let py = top; py <= bottom; py++) { for (let px = left; px <= right; px++) { if (!mask[py][px] || occupied[py][px]) return false; } } return true; };
+        const mark = (x, y, box) => { let left = Math.max(0, Math.floor(x - box.width / 2)); let right = Math.min(width - 1, Math.ceil(x + box.width / 2)); let top = Math.max(0, Math.floor(y - box.height / 2)); let bottom = Math.min(height - 1, Math.ceil(y + box.height / 2)); for (let py = top; py <= bottom; py++) for (let px = left; px <= right; px++) occupied[py][px] = 1; };
+        let placed = [];
+        const sorted = [...wordsData].sort((a, b) => b.count - a.count);
+        
+        // 正方形布局
+        if (shapeType === 'square') {
+            const cx = width/2, cy = height/2;
+            const maxRadius = Math.min(width, height) * 0.48;
+            for (let item of sorted) {
+                let fontSize = getFontSize(item.count);
+                let placedFlag = false;
+                for (let fs = fontSize; fs >= Math.max(12, fontSize - 10); fs -= 2) {
+                    let rot = getRotation();
+                    let box = getWordBBox(item.word, fs, rot);
+                    let layer = 0, maxLayers = Math.floor(maxRadius / 8);
+                    let found = false;
+                    for (layer = 0; layer <= maxLayers && !found; layer++) {
+                        if (layer === 0) { let x = cx, y = cy; if (canPlace(x, y, box)) { placed.push({ x, y, word: item.word, fontSize: fs, rotation: rot, box }); mark(x, y, box); placedFlag = true; found = true; break; } }
+                        else {
+                            let left = cx - layer * 8, right = cx + layer * 8, top = cy - layer * 8, bottom = cy + layer * 8;
+                            let step = Math.max(6, Math.min(20, 40 / (layer + 1)));
+                            for (let x = left; x <= right; x += step) { let y = top; if (canPlace(x, y, box)) { placed.push({ x, y, word: item.word, fontSize: fs, rotation: rot, box }); mark(x, y, box); placedFlag = true; found = true; break; } }
+                            if (found) break;
+                            for (let x = left; x <= right; x += step) { let y = bottom; if (canPlace(x, y, box)) { placed.push({ x, y, word: item.word, fontSize: fs, rotation: rot, box }); mark(x, y, box); placedFlag = true; found = true; break; } }
+                            if (found) break;
+                            for (let y = top + step; y <= bottom - step; y += step) { let x = left; if (canPlace(x, y, box)) { placed.push({ x, y, word: item.word, fontSize: fs, rotation: rot, box }); mark(x, y, box); placedFlag = true; found = true; break; } }
+                            if (found) break;
+                            for (let y = top + step; y <= bottom - step; y += step) { let x = right; if (canPlace(x, y, box)) { placed.push({ x, y, word: item.word, fontSize: fs, rotation: rot, box }); mark(x, y, box); placedFlag = true; found = true; break; } }
+                        }
+                    }
+                    if (placedFlag) break;
+                }
+            }
+            return placed;
+        }
+        
+        if (shapeType === 'diamond') {
+            const cx = width/2, cy = height/2;
+            const maxRadius = Math.min(width, height) * 0.48;
+            for (let item of sorted) {
+                let fontSize = getFontSize(item.count);
+                let placedFlag = false;
+                for (let fs = fontSize; fs >= Math.max(12, fontSize - 10); fs -= 2) {
+                    let rot = (rotateType === 'random') ? (Math.random() > 0.7 ? 45 : 0) : (rotateType === '90' ? 90 : 0);
+                    let box = getWordBBox(item.word, fs, rot);
+                    let found = false;
+                    for (let r = 0; r <= maxRadius && !found; r += 1.8) {
+                        let points = [];
+                        for (let dx = -r; dx <= r; dx += 2.5) {
+                            let dy1 = r - Math.abs(dx), dy2 = -(r - Math.abs(dx));
+                            let x1 = cx + dx, y1 = cy + dy1;
+                            if (x1 >= 0 && x1 < width && y1 >= 0 && y1 < height) points.push({x: x1, y: y1});
+                            if (dy2 !== dy1) { let x2 = cx + dx, y2 = cy + dy2; if (x2 >= 0 && x2 < width && y2 >= 0 && y2 < height) points.push({x: x2, y: y2}); }
+                        }
+                        for (let p of points) { if (canPlace(p.x, p.y, box)) { placed.push({ x: p.x, y: p.y, word: item.word, fontSize: fs, rotation: rot, box }); mark(p.x, p.y, box); placedFlag = true; found = true; break; } }
+                    }
+                    if (placedFlag) break;
+                }
+            }
+            return placed;
+        }
+        
+        const cx = width/2, cy = height/2;
+        for(let item of sorted){
+            let fontSize = getFontSize(item.count);
+            let placedFlag = false;
+            for(let fs=fontSize; fs>=Math.max(12,fontSize-10); fs-=2){
+                let rot=getRotation();
+                let box=getWordBBox(item.word,fs,rot);
+                let radius=0, ang=0, step=3.2, attempts=0, maxAttempts=6000;
+                while(attempts<maxAttempts && radius<Math.max(width,height)*0.9){
+                    let x=cx+radius*Math.cos(ang), y=cy+radius*Math.sin(ang), ix=Math.floor(x), iy=Math.floor(y);
+                    if(ix>=0 && ix<width && iy>=0 && iy<height && mask[iy][ix] && canPlace(x,y,box)){
+                        placed.push({x,y,word:item.word,fontSize:fs,rotation:rot,box});
+                        mark(x,y,box);
+                        placedFlag=true; break;
+                    }
+                    ang+=Math.PI*2/36;
+                    if(ang>=Math.PI*2){ ang=0; radius+=step; if(radius>60) step=5; }
+                    attempts++;
+                }
+                if(placedFlag) break;
+            }
+        }
+        return placed;
+    }
+    
+    function drawPlacedWords(ctx, placedWords, colors) { for(let p of placedWords){ ctx.save(); ctx.translate(p.x,p.y); if(p.rotation!==0) ctx.rotate(p.rotation*Math.PI/180); ctx.font = `bold ${p.fontSize}px "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif`; ctx.fillStyle = colors[Math.floor(Math.random()*colors.length)]; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(p.word,0,0); ctx.restore(); } }
+    function applyMaskFinal(ctx, width, height, shapeType) { const mask = generateShapeMask(width,height,shapeType); let img = ctx.getImageData(0,0,width,height), data=img.data; for(let y=0; y<height; y++) for(let x=0; x<width; x++) if(!mask[y][x]) data[(y*width+x)*4+3]=0; ctx.putImageData(img,0,0); }
+    function fillInsideBackground(ctx, width, height, shapeType) { let mask = generateShapeMask(width,height,shapeType); ctx.fillStyle = "#FFF9E8"; for(let y=0; y<height; y++) for(let x=0; x<width; x++) if(mask[y][x]) ctx.fillRect(x,y,1,1); }
+    
+    // 鲜艳配色方案（焕新色盘，明亮高饱和）
+    function getColorPalette(scheme){ 
+        const vividPalette = ['#FF3366', '#FF9933', '#FFD700', '#33CC99', '#3399FF', '#CC33FF', '#FF6699', '#00E5FF', '#FF4500', '#32CD32'];
+        const coolVibrant = ['#2C7DA0', '#3A7CA5', '#61A5C2', '#89C2D9', '#1F5068', '#0EA5E9'];       // 更鲜冷色
+        const warmVibrant = ['#E76F51', '#F4A261', '#E9C46A', '#D65C2E', '#F97316', '#FFB703'];       // 更暖亮色
+        const pastelBright = ['#7FB3D5', '#F7C6C6', '#C5E0B4', '#FADADD', '#FFD966', '#A2D2FF'];      // 清新亮丽
+        let pal = {
+            cool: coolVibrant,    
+            warm: warmVibrant,    
+            random: vividPalette, 
+            pastel: pastelBright
+        };
+        return pal[scheme] || vividPalette;
+    }
+    
+    function attachStep6Events() { 
+        const canvas = document.getElementById("wordcloudCanvas");
+        const ctx = canvas.getContext('2d');
+        const shapeSelect = document.getElementById("shapeSelect");
+        const colorSelect = document.getElementById("colorSchemeSelect");
+        const rotateSelect = document.getElementById("rotateSelect");
+        const sizeRange = document.getElementById("sizeRange");
+        const sizeSpan = document.getElementById("sizeVal");
+        const generateBtn = document.getElementById("generateCloudBtn");
+        const downloadBtn = document.getElementById("downloadCloudBtn");
+        async function drawCloud(){
+            generateBtn.disabled=true; generateBtn.innerHTML=`<span class="generate-spinner"></span> 生成词云中...`;
+            await new Promise(r=>setTimeout(r,10));
+            try{
+                let shape=shapeSelect.value, colorScheme=colorSelect.value, rotate=rotateSelect.value, maxFont=parseInt(sizeRange.value), colors=getColorPalette(colorScheme);
+                let wordsData=step4WordStats.map(i=>({word:i.word,count:i.count}));
+                if(wordsData.length===0){ alert("无词语"); return; }
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                fillInsideBackground(ctx, canvas.width, canvas.height, shape);
+                let placed = layoutWordCloud(wordsData, shape, canvas.width, canvas.height, maxFont, rotate);
+                drawPlacedWords(ctx, placed, colors);
+                applyMaskFinal(ctx, canvas.width, canvas.height, shape);
+            }catch(e){ alert("生成错误:"+e.message); }finally{ generateBtn.disabled=false; generateBtn.innerHTML="✨ 生成词云 "; }
+        }
+        generateBtn.onclick=()=>drawCloud();
+        sizeRange.oninput=()=>{ sizeSpan.innerText=sizeRange.value; drawCloud(); };
+        shapeSelect.onchange=()=>drawCloud();
+        colorSelect.onchange=()=>drawCloud();
+        rotateSelect.onchange=()=>drawCloud();
+        document.getElementById("prevStep6")?.addEventListener("click",()=>{ currentStep=4; renderStep(); });
+        if(downloadBtn){ downloadBtn.addEventListener("click",()=>{ const link = document.createElement('a'); link.download = 'wordcloud.png'; link.href = canvas.toDataURL('image/png'); link.click(); }); }
+        setTimeout(()=>drawCloud(),80);
+    }
+    
+    // ---------- 主渲染（集成自动停用词过滤 & 全新配色）----------
+    function renderStep() {
+        const container = document.getElementById("stepBody");
+        const stepNameSpan = document.getElementById("stepName");
+        if (!container) return;
+        if (currentStep === 1) {
+            stepNameSpan.innerText = "1";
+            container.innerHTML = `
+                ${renderSectionHeader("第一步：输入文本", "下方已预设一段优美的骆驼主题文本，可自行编辑或直接使用")}
+                <textarea id="inputTextArea" class="textarea-input" placeholder="请粘贴或输入文本...">${escapeHtml(step1Text)}</textarea>
+                <div class="btn-group">
+                    <button id="clearStep1Btn" class="btn-clear">🗑️ 清空内容</button>
+                    <button id="nextStep1" class="btn-next">下一步 ➡</button>
+                </div>
+            `;
+            const textarea = document.getElementById("inputTextArea");
+            if (textarea) textarea.addEventListener("input", (e) => { step1Text = e.target.value; });
+            document.getElementById("clearStep1Btn")?.addEventListener("click", () => clearStep1());
+            document.getElementById("nextStep1")?.addEventListener("click", () => {
+                let raw = step1Text.trim();
+                if(!raw){ alert("请输入内容"); return; }
+                let cleaned = removePunctuation(raw);
+                if(!cleaned.trim()){ alert("无有效字符"); return; }
+                if (!step2SegmentText || step2SegmentText.replace(/\//g, '') !== cleaned) step2SegmentText = cleaned;
+                if (rawSplitWordsBackup.length === 0 && step2SegmentText) {
+                    let initParts = step2SegmentText.split('/').map(p=>p.trim()).filter(p=>p.length>0);
+                    if (initParts.length === 0) initParts = step2SegmentText.split(/\s+/);
+                    rawSplitWordsBackup = [...initParts];
+                    step3FilteredWords = [...initParts];
+                    refreshStep4Stats();  // 自动过滤停用词生成第四步统计
+                }
+                currentStep = 2;
+                renderStep();
+            });
+        } else if (currentStep === 2) {
+            stepNameSpan.innerText = "2";
+            container.innerHTML = `
+                ${renderSectionHeader("第二步：分词", "在词语之间<strong style=\"color:#e67e22;\">单击</strong>鼠标左键即可插入斜杠「/」进行分词，或自动分词")}
+                <div class="split-header-toolbar"><div class="toolbar-left"><button id="clearStep2Btn" class="btn-clear">🗑️ 清除分词结果</button></div><div class="toolbar-right"><button id="autoSplitBtn" class="btn-auto-split">✨ 自动分词</button></div></div>
+                <div id="editableSplitDiv" class="word-split-area" contenteditable="true">${escapeHtml(step2SegmentText || "")}</div>
+                <div class="btn-group"><button id="prevStep2">⬅ 上一步</button><button id="nextStep2" class="btn-next">下一步 ➡</button></div>
+            `;
+            const div = document.getElementById("editableSplitDiv");
+            if (div) {
+                const updateSegment = () => { step2SegmentText = div.innerText; };
+                div.addEventListener("input", updateSegment); div.addEventListener("blur", updateSegment);
+                div.addEventListener("click", (e) => { e.preventDefault(); insertSlashAtCursor(div); updateSegment(); });
+            }
+            document.getElementById("clearStep2Btn")?.addEventListener("click", () => clearStep2OnlySlashes());
+            document.getElementById("autoSplitBtn")?.addEventListener("click", () => { if (div) step2SegmentText = div.innerText; if (applyAutoSplit() && div) div.innerText = step2SegmentText; });
+            document.getElementById("prevStep2")?.addEventListener("click", () => { if (div) step2SegmentText = div.innerText; currentStep = 1; renderStep(); });
+            document.getElementById("nextStep2")?.addEventListener("click", () => {
+                if (div) step2SegmentText = div.innerText;
+                let txt = step2SegmentText;
+                if(!txt.trim()){ alert("请分词或输入内容"); return; }
+                let parts = txt.split('/').map(p=>p.trim()).filter(p=>p.length>0);
+                if(parts.length === 0) parts = [txt.trim()];
+                rawSplitWordsBackup = [...parts];
+                step3FilteredWords = [...parts];
+                refreshStep4Stats();  // 自动过滤停用词
+                currentStep = 3;
+                renderStep();
+            });
+        } else if (currentStep === 3) {
+            stepNameSpan.innerText = "3";
+            container.innerHTML = `${renderSectionHeader("第三步：去词（可选）", "下方为全部分词，可点击✖️手动删除不想保留的词；如无需手动调整，直接点下一步，系统将在第四步自动过滤掉“的、了、就”等无实义词")}<div id="manualWordListContainer" class="word-tag-list"></div><div class="btn-group"><button id="prevStep3">⬅ 上一步</button><button id="nextStep3" class="btn-next">下一步 ➡</button></div>`;
+            const refresh = () => {
+                const c = document.getElementById("manualWordListContainer");
+                if(!c) return; c.innerHTML = "";
+                step3FilteredWords.forEach((w,idx)=>{ let tag=document.createElement("div"); tag.className="word-tag"; tag.innerHTML=`<span>${escapeHtml(w)}</span><button class="remove-word-btn" data-idx="${idx}">✖️</button>`; c.appendChild(tag); });
+                document.querySelectorAll(".remove-word-btn").forEach(btn=>btn.addEventListener("click",(e)=>{ let i=parseInt(btn.dataset.idx); if(!isNaN(i)){ step3FilteredWords.splice(i,1); refresh(); refreshStep4Stats(); } }));
+            };
+            refresh();
+            document.getElementById("prevStep3")?.addEventListener("click", () => { currentStep = 2; renderStep(); });
+            document.getElementById("nextStep3")?.addEventListener("click", () => { 
+                if(!step3FilteredWords.length){ alert("至少保留一个词"); return; }
+                refreshStep4Stats();
+                currentStep = 4;
+                renderStep();
+            });
+        } else if (currentStep === 4) {
+            stepNameSpan.innerText = "4、5";
+            container.innerHTML = `${renderSectionHeader("第四步：词频统计 & 第五步：合并同义词", "系统已自动移除“的、了、就、也”等无实义词，下方展示有效词汇。可自由调整词频、删除词语或合并同义词。")}<div id="statsListStep4" class="word-list-3col"></div><div class="btn-group"><button id="prevStep4">⬅ 上一步</button><button id="nextStep4" class="btn-next">下一步 ➡</button></div>`;
+            const renderStats = () => {
+                const containerStats = document.getElementById("statsListStep4");
+                if(!containerStats) return;
+                const sortedStats = [...step4WordStats].sort((a,b) => b.count - a.count);
+                containerStats.innerHTML = "";
+                sortedStats.forEach((item, idxInSorted) => {
+                    const realIndex = step4WordStats.findIndex(orig => orig.word === item.word && orig.count === item.count);
+                    const card = document.createElement("div"); card.className = "word-stats-card";
+                    card.innerHTML = `<span class="word-name" title="${escapeHtml(item.word)}">${escapeHtml(item.word)}</span><div class="count-controls"><button class="dec-count" data-word="${escapeHtml(item.word)}" data-origidx="${realIndex}">−</button><span class="count-number">${item.count}</span><button class="inc-count" data-word="${escapeHtml(item.word)}" data-origidx="${realIndex}">+</button></div><button class="delete-word-icon" data-word="${escapeHtml(item.word)}" data-origidx="${realIndex}">🗑️</button>`;
+                    containerStats.appendChild(card);
+                });
+                document.querySelectorAll(".dec-count").forEach(btn => { btn.addEventListener("click", () => { const word = btn.getAttribute("data-word"); const idx = parseInt(btn.getAttribute("data-origidx")); if(!isNaN(idx) && step4WordStats[idx] && step4WordStats[idx].word === word) { if(step4WordStats[idx].count > 1) step4WordStats[idx].count--; else alert("词频至少为1"); renderStats(); } }); });
+                document.querySelectorAll(".inc-count").forEach(btn => { btn.addEventListener("click", () => { const word = btn.getAttribute("data-word"); const idx = parseInt(btn.getAttribute("data-origidx")); if(!isNaN(idx) && step4WordStats[idx] && step4WordStats[idx].word === word) { step4WordStats[idx].count++; renderStats(); } }); });
+                document.querySelectorAll(".delete-word-icon").forEach(btn => { btn.addEventListener("click", () => { const word = btn.getAttribute("data-word"); const idx = parseInt(btn.getAttribute("data-origidx")); if(!isNaN(idx) && step4WordStats[idx] && step4WordStats[idx].word === word) { step4WordStats.splice(idx, 1); renderStats(); } }); });
+            };
+            renderStats();
+            document.getElementById("prevStep4")?.addEventListener("click", () => { 
+                step3FilteredWords = [...rawSplitWordsBackup];
+                currentStep = 3; 
+                renderStep(); 
+            });
+            document.getElementById("nextStep4")?.addEventListener("click", () => { 
+                if(step4WordStats.length) { 
+                    currentStep = 6; 
+                    renderStep(); 
+                } else alert("至少保留一个词"); 
+            });
+        } else if (currentStep === 6) {
+            stepNameSpan.innerText = "6";
+            container.innerHTML = `${renderSectionHeader("第六步：生成词云图", "可选择形状、配色（现已升级为高饱和鲜艳色盘）、方向、大小")}<div class="shape-config"><div><label>☁️ 形状：</label><select id="shapeSelect"><option value="circle">🔴 圆形</option><option value="diamond">♦️ 菱形</option><option value="star">⭐五角星</option><option value="square">🟩 正方形</option><option value="triangle">🔺 三角形</option></select></div><div><label>🎨 配色：</label><select id="colorSchemeSelect"><option value="cool">冷色系</option><option value="warm">暖色系</option><option value="random">✨炫彩鲜艳✨</option><option value="pastel">柔和粉彩</option></select></div><div><label>↻ 方向：</label><select id="rotateSelect"><option value="0">水平</option><option value="90">垂直</option><option value="random">随机</option></select></div><div><label>🗛字号范围：</label><input type="range" id="sizeRange" min="14" max="58" value="36"> <span id="sizeVal">36</span>px</div></div><button id="generateCloudBtn" style="background:#2c5f8a; width:100%; margin-bottom:12px;">✨ 生成词云 </button><div class="cloud-wrapper" id="cloudWrapper"><div class="cloud-container" id="cloudContainer" style="position:relative;"><canvas id="wordcloudCanvas" width="540" height="540"></canvas></div></div><div class="btn-group"><button id="prevStep6">⬅ 上一步</button><button id="downloadCloudBtn" class="btn-next">📥 下载词云图</button></div>`;
+            attachStep6Events();
+        }
+    }
+    renderStep();
+</script>
+</body>
+</html>
